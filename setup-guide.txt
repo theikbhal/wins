@@ -1,0 +1,150 @@
+WINS TRACKER — GOOGLE SHEETS SYNC SETUP
+========================================
+
+This guide gets your Wins PWA syncing into a Google Sheet using a Google Apps
+Script web app. End-to-end takes about 5 minutes.
+
+------------------------------------------------------------
+STEP 1 — Create the Google Sheet
+------------------------------------------------------------
+1. Go to https://sheets.new (creates a new blank Google Sheet).
+2. Rename it "Wins" (top-left, click the title).
+3. Leave the default tab "Sheet1" — the script will write a "Wins" tab and a
+   "Notes" tab automatically.
+
+------------------------------------------------------------
+STEP 2 — Open the Apps Script editor
+------------------------------------------------------------
+1. In the Sheet, click  Extensions  →  Apps Script.
+2. A new Script tab opens with a file called "Code.gs".
+3. Delete everything inside Code.gs and paste the full script from
+   STEP 3 below.
+
+------------------------------------------------------------
+STEP 3 — Paste this Apps Script
+------------------------------------------------------------
+
+/*** Wins sync — paste everything below into Code.gs ***/
+
+const WINS_SHEET = 'Wins';
+const NOTES_SHEET = 'Notes';
+
+function doPost(e) {
+  try {
+    const body = JSON.parse(e.postData.contents || '{}');
+    const wins = Array.isArray(body.wins) ? body.wins : [];
+    const notes = body.notes && typeof body.notes === 'object' ? body.notes : {};
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    writeWins_(ss, wins);
+    writeNotes_(ss, notes);
+
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: true, wins: wins.length, notes: Object.keys(notes).length }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: false, error: String(err) }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function doGet() {
+  return ContentService
+    .createTextOutput(JSON.stringify({ ok: true, msg: 'Wins endpoint is alive. Use POST to sync.' }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function writeWins_(ss, wins) {
+  let sh = ss.getSheetByName(WINS_SHEET);
+  if (!sh) sh = ss.insertSheet(WINS_SHEET);
+  sh.clear();
+  const headers = ['id', 'date', 'timestamp', 'category', 'size', 'text', 'note'];
+  sh.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
+  if (!wins.length) return;
+  const rows = wins
+    .slice()
+    .sort(function(a, b) { return (b.ts || 0) - (a.ts || 0); })
+    .map(function(w) {
+      return [
+        w.id || '',
+        w.date || '',
+        w.ts ? new Date(w.ts) : '',
+        w.category || '',
+        w.size || '',
+        w.text || '',
+        w.note || ''
+      ];
+    });
+  sh.getRange(2, 1, rows.length, headers.length).setValues(rows);
+  sh.autoResizeColumns(1, headers.length);
+  sh.setFrozenRows(1);
+}
+
+function writeNotes_(ss, notes) {
+  let sh = ss.getSheetByName(NOTES_SHEET);
+  if (!sh) sh = ss.insertSheet(NOTES_SHEET);
+  sh.clear();
+  sh.getRange(1, 1, 1, 2).setValues([['month', 'note']]).setFontWeight('bold');
+  const keys = Object.keys(notes).sort().reverse();
+  if (!keys.length) return;
+  const rows = keys.map(function(k) { return [k, notes[k]]; });
+  sh.getRange(2, 1, rows.length, 2).setValues(rows);
+  sh.autoResizeColumns(1, 2);
+  sh.setFrozenRows(1);
+}
+
+/*** end of script ***/
+
+
+------------------------------------------------------------
+STEP 4 — Save and deploy as a Web App
+------------------------------------------------------------
+1. Click the Save icon (or  ⌘S / Ctrl+S).
+2. Click  Deploy  →  New deployment.
+3. Click the gear icon next to "Select type" and choose  Web app.
+4. Fill in:
+     Description    : Wins sync
+     Execute as     : Me (your email)
+     Who has access : Anyone
+   (Yes — "Anyone". The URL is unguessable; anyone without it can't reach it.
+    Anyone with the URL can POST to the sheet, so do not share publicly.)
+5. Click  Deploy.
+6. The first time you'll be asked to  Authorize access  — click through the
+   Google warnings ("This app isn't verified" → Advanced → Go to Wins (unsafe)).
+   That step is normal for personal Apps Scripts you wrote yourself.
+7. Copy the  Web app URL  it gives you. It looks like:
+     https://script.google.com/macros/s/AKfyc.........../exec
+
+------------------------------------------------------------
+STEP 5 — Plug the URL into the Wins app
+------------------------------------------------------------
+1. Open the Wins PWA.
+2. Tap the gear icon (top-right).
+3. Paste the Web app URL into the "Google Sheets sync" field.
+4. Tap  Save URL.
+5. Tap  Sync to Sheet  — you should see "Synced ✓".
+6. Open the Sheet — the "Wins" and "Notes" tabs are now populated.
+
+The app sends every win on each sync (the script clears and rewrites the tabs),
+so the Sheet always reflects the current state of the device. If you sync from
+multiple devices, the most recent sync wins.
+
+------------------------------------------------------------
+STEP 6 — Updating the script later
+------------------------------------------------------------
+If you change the script, click  Deploy  →  Manage deployments  →  pencil icon
+→  Version: New version  →  Deploy. The URL stays the same.
+
+------------------------------------------------------------
+TROUBLESHOOTING
+------------------------------------------------------------
+• "Sync failed" toast: open DevTools, check for CORS or network errors. Make
+  sure access is set to "Anyone" (not "Anyone within your org").
+• Empty sheet after sync: the app uses no-cors mode, so the response is
+  opaque — it always reports success. Reload the Sheet to confirm rows.
+• Authorization screens reappear: click  Deploy → Manage deployments  and
+  reauthorize.
+• Want a backup of the raw JSON? Use  Settings → Export JSON  in the app.
+
+That's it — celebrate every win. ✨

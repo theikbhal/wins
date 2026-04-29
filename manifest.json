@@ -1,0 +1,32 @@
+{
+  "name": "Wins — celebrate daily",
+  "short_name": "Wins",
+  "description": "A clean, dark, minimal tracker for celebrating your daily wins.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "categories": ["productivity", "lifestyle", "utilities"],
+  "icons": [
+    {
+      "src": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='40' fill='%23000'/><text x='96' y='132' font-size='118' text-anchor='middle' font-family='Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji'>%E2%9C%A8</text></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='110' fill='%23000'/><text x='256' y='350' font-size='320' text-anchor='middle' font-family='Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji'>%E2%9C%A8</text></svg>",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' fill='%23000'/><text x='256' y='340' font-size='240' text-anchor='middle' fill='%23f0c040' font-family='Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji'>%E2%9C%A8</text></svg>",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
